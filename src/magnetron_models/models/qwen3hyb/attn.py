@@ -11,7 +11,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from magnetron import dtype, Tensor, nn
+from magnetron import DType, Tensor, nn
 
 from magnetron_models.kvcache import KVLayerCache
 from magnetron_models.models.qwen3hyb.kvcache import LinearLayerCache
@@ -57,7 +57,7 @@ class GatedDeltaNet(nn.Module):
         chunk: int = 64,
     ) -> tuple[Tensor, Tensor | None]:
         idt = q.dtype
-        q, k, v, b, g = [x.transpose(1, 2).contiguous().cast(dtype.float32) for x in (q, k, v, b, g)]
+        q, k, v, b, g = [x.transpose(1, 2).contiguous().cast(DType.f32) for x in (q, k, v, b, g)]
         if use_qk_l2norm:
             q = _l2norm(q, dim=-1, eps=1e-6)
             k = _l2norm(k, dim=-1, eps=1e-6)
@@ -76,8 +76,8 @@ class GatedDeltaNet(nn.Module):
         kb = k * b[..., None]
         q, k, v, kb, vb = [x.reshape(x.shape[0], x.shape[1], -1, chunk, x.shape[-1]) for x in (q, k, v, kb, vb)]
         g = g.reshape(g.shape[0], g.shape[1], -1, chunk).cusum(dim=-1)
-        mask = Tensor.ones(chunk, chunk).cast(dtype.boolean).triu(diagonal=0)
-        decay_mask = ((g[..., :, None] - g[..., None, :]).tril().exp().cast(dtype.float32)).tril()
+        mask = Tensor.ones(chunk, chunk).cast(DType.bool).triu(diagonal=0)
+        decay_mask = ((g[..., :, None] - g[..., None, :]).tril().exp().cast(DType.f32)).tril()
         attn = _unit_lower_inv(-((kb @ k.transpose(-1, -2)) * decay_mask).masked_fill(mask, 0))
         v = attn @ vb
         kcd = attn @ (kb * g.exp()[..., None])
@@ -102,7 +102,7 @@ class GatedDeltaNet(nn.Module):
         q: Tensor, k: Tensor, v: Tensor, g: Tensor, b: Tensor, state: Tensor | None = None, use_qk_l2norm: bool = False, out_final_state: bool = False
     ) -> tuple[Tensor, Tensor | None]:
         idt = q.dtype
-        q, k, v, b, g = [x.transpose(1, 2).contiguous().cast(dtype.float32) for x in (q, k, v, b, g)]
+        q, k, v, b, g = [x.transpose(1, 2).contiguous().cast(DType.f32) for x in (q, k, v, b, g)]
         if use_qk_l2norm:
             q = _l2norm(q, dim=-1, eps=1e-6)
             k = _l2norm(k, dim=-1, eps=1e-6)
@@ -110,9 +110,9 @@ class GatedDeltaNet(nn.Module):
         vhead: int = v.shape[-1]
         q = q * (1 / (q.shape[-1] ** 0.5))
         if state is None:
-            state = Tensor.zeros(batch, nhead, khead, vhead, dtype=dtype.float32)
+            state = Tensor.zeros(batch, nhead, khead, vhead, dtype=DType.f32)
         else:
-            state = state if state.dtype == dtype.float32 else state.cast(dtype.float32)
+            state = state if state.dtype == DType.f32 else state.cast(DType.f32)
         out: list[Tensor] = []
         for i in range(seq):
             qt = q[:, :, i : i + 1]
@@ -141,8 +141,8 @@ class GatedDeltaNet(nn.Module):
         self.cvks: int = cfg.linear_conv_kernel_dim
         self.nrep: int = self.nvh // self.nkh
         self.conv1d = nn.Conv1D(self.cv, self.cv, self.cvks, groups=self.cv, bias=False)
-        self.dt_bias = nn.Parameter(Tensor.empty(self.nvh, dtype=dtype.float32))
-        self.A_log = nn.Parameter(Tensor.empty(self.nvh, dtype=dtype.float32))
+        self.dt_bias = nn.Parameter(Tensor.empty(self.nvh, dtype=DType.f32))
+        self.A_log = nn.Parameter(Tensor.empty(self.nvh, dtype=DType.f32))
         self.norm = nn.RMSNormGated(self.hvd, eps=cfg.rms_norm_eps)
         h: int = cfg.hidden_size
         self.in_proj_qkv = nn.Linear(h, self.cv, bias=False)
@@ -167,7 +167,7 @@ class GatedDeltaNet(nn.Module):
         v = mqkv[:, :, (self.kd << 1) :].reshape(B, T, -1, self.hvd)
         z = self.in_proj_z(x).reshape(B, T, -1, self.hvd)
         b = self.in_proj_b(x).sigmoid()
-        g = -self.A_log.exp() * _softplus(self.in_proj_a(x).cast(dtype.float32) + self.dt_bias)
+        g = -self.A_log.exp() * _softplus(self.in_proj_a(x).cast(DType.f32) + self.dt_bias)
         if self.nrep > 1:
             q = q.repeat_interleave(self.nrep, dim=2)
             k = k.repeat_interleave(self.nrep, dim=2)
@@ -206,9 +206,9 @@ class GatedAttn(nn.Module):
         k = apply_rope(self.k_norm(self.k_proj(x).reshape(B, T, self.nkv, self.hd)).transpose(1, 2), cfreq, sfreq)
         k, v = cache.append(k, self.v_proj(x).reshape(B, T, self.nkv, self.hd).transpose(1, 2))
         S: int = k.shape[2]
-        s = (Tensor.einsum('BKGTD,BKSD->BKGTS', q.reshape(B, self.nkv, -1, T, self.hd), k) * self.hd**-0.5).cast(dtype.float32)
+        s = (Tensor.einsum('BKGTD,BKSD->BKGTS', q.reshape(B, self.nkv, -1, T, self.hd), k) * self.hd**-0.5).cast(DType.f32)
         if T > 1:
             mask = Tensor.arange(S).reshape(1, -1) <= Tensor.arange(S - T, S).reshape(-1, 1)
-            s = s + Tensor.where(mask, 0.0, float('-inf')).cast(dtype.float32)
+            s = s + Tensor.where(mask, 0.0, float('-inf')).cast(DType.f32)
         o = Tensor.einsum('BKGTS,BKSD->BKGTD', s.softmax(dim=-1).cast(v.dtype), v).reshape(B, self.nh, T, self.hd)
         return self.o_proj(gate.sigmoid() * o.transpose(1, 2).reshape(B, T, -1))

@@ -14,7 +14,7 @@ from dataclasses import fields
 from pathlib import Path
 from typing import get_type_hints, get_args, get_origin, Any, ClassVar, Self
 from enum import Enum
-from magnetron import nn, context, Tensor, dtype
+from magnetron import nn, context, Tensor, DType
 from magnetron.snapshot import deserialize
 import gc
 
@@ -75,7 +75,7 @@ class ModelBase(SnapshotModule, ABC):
         if meta.get('arch') != cls.arch:
             raise RuntimeError(f'{file} holds a {meta.get("arch") or "nameless"} model, not {cls.arch}')
         prev_dtype = context.get_default_dtype()
-        context.set_default_dtype(getattr(dtype, meta['dtype']))
+        context.set_default_dtype(getattr(DType, meta['dtype']))
         try:
             model = cls(ConfigBase.decode(cls.config_cls, meta['mod_cfg']))
         finally:
@@ -86,7 +86,7 @@ class ModelBase(SnapshotModule, ABC):
     def __init__(self, cfg: ConfigBase, is_trainable: bool) -> None:
         super().__init__()
         self.cfg = cfg
-        self.dtype: dtype.DType = context.get_default_dtype()
+        self.dtype: DType = context.get_default_dtype()
         self._is_trainable = is_trainable
 
     @property

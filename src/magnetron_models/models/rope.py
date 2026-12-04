@@ -9,12 +9,12 @@
 
 from __future__ import annotations
 
-from magnetron import Tensor, dtype, context
+from magnetron import Tensor, DType, context
 
 
 def precompute_freq_cache(dim: int, theta: float, max_seq_len: int) -> tuple[Tensor, Tensor]:  # (cosfreq, sinfreq)
-    inv = (theta ** -(Tensor.arange(0, dim, 2, dtype=dtype.float32) / dim)).reshape(1, -1)
-    freqs = inv * Tensor.arange(stop=max_seq_len, dtype=dtype.float32).reshape(-1, 1)
+    inv = (theta ** -(Tensor.arange(0, dim, 2, dtype=DType.f32) / dim)).reshape(1, -1)
+    freqs = inv * Tensor.arange(stop=max_seq_len, dtype=DType.f32).reshape(-1, 1)
     freqs = Tensor.cat([freqs, freqs], dim=-1)
     ddt = context.get_default_dtype()
     return freqs.cos().cast(ddt), freqs.sin().cast(ddt)

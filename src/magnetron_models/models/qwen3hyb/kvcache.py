@@ -9,13 +9,13 @@
 
 from __future__ import annotations
 
-from magnetron import Tensor, dtype
+from magnetron import Tensor, DType
 from magnetron_models.kvcache import KVLayerCache
 from magnetron_models.models.qwen3hyb.config import Qwen3HybConfig, Qwen3HybLayerType
 
 
 class LinearLayerCache:
-    def __init__(self, cfg: Qwen3HybConfig, batch_size: int = 1, dt: dtype.DType = dtype.float32) -> None:
+    def __init__(self, cfg: Qwen3HybConfig, batch_size: int = 1, dt: DType = DType.f32) -> None:
         self.dt = dt
         self.conv = Tensor.zeros(batch_size, cfg.linear_conv_dim, cfg.linear_conv_kernel_dim, dtype=dt)
         self.state = Tensor.zeros(batch_size, cfg.linear_num_value_heads, cfg.linear_key_head_dim, cfg.linear_value_head_dim, dtype=dt)

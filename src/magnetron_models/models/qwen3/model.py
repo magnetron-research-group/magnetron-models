@@ -9,7 +9,7 @@
 
 from __future__ import annotations
 
-from magnetron import Tensor, nn, dtype
+from magnetron import Tensor, nn, DType
 from magnetron_models.common import ModelBase
 from magnetron_models.kvcache import KVLayerCache, KVCache
 from magnetron_models.models.qwen3.config import Qwen3Config
@@ -34,10 +34,10 @@ class _Attn(nn.Module):
         k = apply_rope(self.k_norm(heads(self.k_proj(x), self.nkv)), cfreq, sfreq)
         k, v = cache.append(k, heads(self.v_proj(x), self.nkv))
         S = k.shape[2]
-        s = (Tensor.einsum('BKGTD,BKSD->BKGTS', q.reshape(B, self.nkv, -1, T, self.hd), k) * self.hd**-0.5).cast(dtype.float32)
+        s = (Tensor.einsum('BKGTD,BKSD->BKGTS', q.reshape(B, self.nkv, -1, T, self.hd), k) * self.hd**-0.5).cast(DType.f32)
         if T > 1:
             mask = Tensor.arange(S).reshape(1, -1) <= Tensor.arange(S - T, S).reshape(-1, 1)
-            s = s + Tensor.where(mask, 0.0, float('-inf')).cast(dtype.float32)
+            s = s + Tensor.where(mask, 0.0, float('-inf')).cast(DType.f32)
         o = Tensor.einsum('BKGTS,BKSD->BKGTD', s.softmax(dim=-1).cast(v.dtype), v)
         return self.o_proj(o.reshape(B, self.nh, T, self.hd).transpose(1, 2).reshape(B, T, -1))
 

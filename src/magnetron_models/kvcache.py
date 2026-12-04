@@ -9,12 +9,11 @@
 
 from __future__ import annotations
 
-from magnetron import Tensor, context, dtype as _dtype
-from magnetron_models.common import ConfigBase
+from magnetron import Tensor, context, DType
 
 
 class KVLayerCache:
-    def __init__(self, batch_size: int, num_kv_heads: int, max_seq_len: int, head_dim: int, dtype: _dtype.DType | None = None) -> None:
+    def __init__(self, batch_size: int, num_kv_heads: int, max_seq_len: int, head_dim: int, dtype: DType | None = None) -> None:
         dtype = dtype or context.get_default_dtype()
         self.k: Tensor = Tensor.zeros(batch_size, num_kv_heads, max_seq_len, head_dim, dtype=dtype)
         self.v: Tensor = Tensor.zeros(batch_size, num_kv_heads, max_seq_len, head_dim, dtype=dtype)
@@ -40,13 +39,7 @@ class KVLayerCache:
 
 class KVCache:
     def __init__(
-        self,
-        num_key_value_heads: int,
-        num_hidden_layers: int,
-        max_seq_len: int,
-        head_dim: int,
-        batch_size: int = 1,
-        dtype: _dtype.DType | None = None,
+        self, num_key_value_heads: int, num_hidden_layers: int, max_seq_len: int, head_dim: int, batch_size: int = 1, dtype: DType | None = None
     ) -> None:
         self.layers: list[KVLayerCache] = [
             KVLayerCache(batch_size, num_key_value_heads, max_seq_len, head_dim, dtype) for _ in range(num_hidden_layers)
