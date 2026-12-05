@@ -12,12 +12,12 @@ from __future__ import annotations
 import queue
 import sounddevice as sd
 from collections.abc import Iterator
-from magnetron import Tensor, context
+from magnetron import Tensor, DType, context
 from magnetron_models.inference import InferenceAdapter, load
 from magnetron_models.inference.adapters import TranscribeChunk, TranscribeRequest
 from magnetron_models.models.whisper.audio_processor import SAMPLE_RATE
 from magnetron_models.utils.vad import FRAME_LEN, SpeechBandEnergyVAD, segments
-from magnetron_models.utils import bytes_to_f32_tensor, download_model
+from magnetron_models.utils import download_model
 
 if context.is_device_available('cuda:0'):
     context.set_default_device('cuda:0')
@@ -35,7 +35,7 @@ def mic_frames(device: int | str | None = None) -> Iterator[Tensor]:
 
     with sd.RawInputStream(samplerate=SAMPLE_RATE, channels=1, dtype='float32', blocksize=FRAME_LEN, device=device, callback=callback):
         while True:
-            yield bytes_to_f32_tensor(q.get())
+            yield Tensor(q.get()).reinterpret_view(DType.f32)
 
 
 def main() -> None:

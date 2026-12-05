@@ -9,7 +9,6 @@
 
 from __future__ import annotations
 
-import ctypes
 from typing import Iterable, Any, override
 from collections.abc import Iterator
 from pathlib import Path
@@ -21,7 +20,6 @@ from magnetron_models.inference.text import IncrementalDecoder
 from magnetron_models.models.whisper.audio_processor import LogMelSpectogram, chunks, load_audio_and_resample
 from magnetron_models.models.whisper.audio_processor import SAMPLE_RATE
 from magnetron_models.models.whisper.model import WhisperModel
-from magnetron_models.utils import bytes_to_f32_tensor
 
 _PREV_LIM: int = 223  # n_text_ctx // 2 - 1
 
@@ -115,7 +113,7 @@ class WhisperInferenceAdapter(TranscribeAdapter):
             case Path():
                 yield from (win for _, win in chunks(load_audio_and_resample(audio)))  # Load from file and chunk
             case bytes():
-                yield from (win for _, win in chunks(bytes_to_f32_tensor(audio)))  # Load from bytes buffer and chunk
+                yield from (win for _, win in chunks(Tensor(audio).reinterpret_view(DType.f32)))  # Load from bytes buffer and chunk
             case Tensor():
                 yield from (win for _, win in chunks(audio))  # Chunk from tensor directly
             case _:
