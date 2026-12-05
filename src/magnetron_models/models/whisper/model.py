@@ -11,7 +11,7 @@ from __future__ import annotations
 
 import math
 from magnetron_models.models.whisper.config import WhisperConfig
-from magnetron import Tensor, nn, dtype
+from magnetron import Tensor, nn, DType
 from magnetron_models.common import ModelBase
 from magnetron_models.kvcache import KVCache, KVLayerCache
 
@@ -143,7 +143,7 @@ class WhisperModel(ModelBase):
 
     def detect_language(self, out_encoder: Tensor, sot: int, lang_ids: Tensor) -> Tensor:
         self.decoder.reset(out_encoder)
-        logits = self.decoder(Tensor([[sot]], dtype=dtype.int64))
+        logits = self.decoder(Tensor([[sot]], dtype=DType.i64))
         return lang_ids[logits[lang_ids].argmax(dim=0)]
 
     def generate(self, out_encoder: Tensor, prompt: Tensor, eos: int, suppress: Tensor, begin_supress: Tensor, max_tokens: int) -> Tensor:

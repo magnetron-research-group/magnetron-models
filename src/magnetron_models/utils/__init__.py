@@ -12,7 +12,7 @@ from __future__ import annotations
 import ctypes
 from pathlib import Path
 from typing import Any
-from magnetron import SnapshotStreamReader, Tensor, dtype
+from magnetron import SnapshotStreamReader, Tensor, DType
 from magnetron.snapshot import _FileManifest
 
 
@@ -24,7 +24,7 @@ def read_metadata(file_path: str | Path) -> dict[str, Any]:
 
 def bytes_to_f32_tensor(buf: bytes) -> Tensor:
     assert (len(buf) & 3) == 0
-    tensor = Tensor.empty(len(buf) >> 2, dtype=dtype.float32, device='cpu')
+    tensor = Tensor.empty(len(buf) >> 2, dtype=DType.f32, device='cpu')
     tensor.sync()
     ctypes.memmove(tensor.data_ptr_mut, buf, len(buf))
     tensor.sync()

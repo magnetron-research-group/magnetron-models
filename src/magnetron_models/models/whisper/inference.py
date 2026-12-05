@@ -14,7 +14,7 @@ from typing import Iterable, Any, override
 from collections.abc import Iterator
 from pathlib import Path
 from dataclasses import dataclass, field
-from magnetron import Tensor, dtype, no_grad
+from magnetron import Tensor, DType, no_grad
 from magnetron_models.inference import register_inference_adapter
 from magnetron_models.inference.adapters import TranscribeAdapter, TranscribeRequest, TextChunk, TranscribeChunk
 from magnetron_models.inference.text import IncrementalDecoder
@@ -45,7 +45,7 @@ class WhisperInferenceAdapter(TranscribeAdapter):
         self.mel = LogMelSpectogram.from_snapshot(tensors['mel_filters'], meta['pp_cfg'])
         self.lang2id: dict[str, int] = {k.strip('<|>'): v for k, v in gen['lang_to_id'].items()}
         self.id2lang: dict[int, str] = {v: k for k, v in self.lang2id.items()}
-        self.lang2idt = Tensor(list(self.lang2id.values()), dtype=dtype.int64)
+        self.lang2idt = Tensor(list(self.lang2id.values()), dtype=DType.i64)
         self.task_to_id: dict[str, int] = gen['task_to_id']
         self.sot: int = gen.get('decoder_start_token_id', hf['decoder_start_token_id'])
         self.eos: int = gen.get('eos_token_id', hf['eos_token_id'])
@@ -101,14 +101,14 @@ class WhisperInferenceAdapter(TranscribeAdapter):
     def _decode(self, enc: Tensor, prompt: list[int], max_toks: int) -> Iterator[int]:
         dec = self.model.decoder
         dec.reset(enc)
-        logits = dec(Tensor([prompt], dtype=dtype.int64))
+        logits = dec(Tensor([prompt], dtype=DType.i64))
         for i in range(min(max_toks, self.model.cfg.max_target_positions - len(prompt))):
             logits = logits + (self.suppress + self.begin_suppress if i == 0 else self.suppress)
             tok: int = logits.argmax(dim=0).item()
             if tok >= self.eos:
                 return
             yield tok
-            logits = dec(Tensor([[tok]], dtype=dtype.int64))
+            logits = dec(Tensor([[tok]], dtype=DType.i64))
 
     def _windows(self, audio: Path | bytes | Tensor | Iterable[Tensor]) -> Iterator[Tensor]:
         match audio:
@@ -123,5 +123,5 @@ class WhisperInferenceAdapter(TranscribeAdapter):
 
     def _bias(self, token_ids: list[int]) -> Tensor:
         vocab = self.model.cfg.vocab_size
-        mask = Tensor(token_ids, dtype=dtype.int64).bincount(minlength=vocab) > 0
+        mask = Tensor(token_ids, dtype=DType.i64).bincount(minlength=vocab) > 0
         return Tensor.zeros(vocab, dtype=self.model.dtype).masked_fill(mask, float('-inf'))

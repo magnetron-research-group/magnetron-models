@@ -11,7 +11,7 @@ from __future__ import annotations
 
 from abc import abstractmethod
 from typing import Any, override, Generator, Iterator, Protocol
-from magnetron import no_grad, Tensor, dtype
+from magnetron import no_grad, Tensor, DType
 from magnetron_models.inference import InferenceAdapter
 from magnetron_models.inference.adapters import TextRequest, TextChunk, TextResponse, StopReason, collect_text
 
@@ -60,7 +60,7 @@ class TextGenAdapter(InferenceAdapter[TextRequest, TextResponse, TextChunk]):
                 return prompt.reshape(1, -1)
             case list():
                 prompt = self.apply_chat_template(prompt)
-        return Tensor([self.tok.encode(prompt, add_special_tokens=False).ids], dtype=dtype.int64)
+        return Tensor([self.tok.encode(prompt, add_special_tokens=False).ids], dtype=DType.i64)
 
     @staticmethod
     def _sample(logits: Tensor, tmp: float, topk: int) -> Tensor:

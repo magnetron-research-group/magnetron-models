@@ -14,7 +14,7 @@ from collections import deque
 from collections.abc import Iterator
 from itertools import pairwise
 
-from magnetron import Tensor, dtype
+from magnetron import Tensor, DType
 
 from magnetron_models.models.whisper.audio_processor import SAMPLE_RATE
 
@@ -49,8 +49,8 @@ class SpeechBandEnergyVAD:
         self.snapped = False
         self.db = floor_min_db
         n = FRAME_LEN
-        k = Tensor.arange(round(lo_hz * n / SAMPLE_RATE), round(hi_hz * n / SAMPLE_RATE) + 1, dtype=dtype.float32).reshape(1, -1)
-        t = Tensor.arange(0, n, dtype=dtype.float32).reshape(-1, 1)
+        k = Tensor.arange(round(lo_hz * n / SAMPLE_RATE), round(hi_hz * n / SAMPLE_RATE) + 1, dtype=DType.f32).reshape(1, -1)
+        t = Tensor.arange(0, n, dtype=DType.f32).reshape(-1, 1)
         hann = 0.5 - 0.5 * (t * (2 * math.pi / n)).cos()
         phase = t * k * (2 * math.pi / n)
         self.cos_basis = (hann * phase.cos()).contiguous()

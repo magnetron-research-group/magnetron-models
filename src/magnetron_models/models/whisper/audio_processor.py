@@ -13,7 +13,7 @@ import math
 from pathlib import Path
 from typing import Any, Iterator
 
-from magnetron import Tensor, dtype, context
+from magnetron import Tensor, DType, context
 
 SAMPLE_RATE: int = 16000
 NUM_FFT: int = 400
@@ -42,8 +42,8 @@ class LogMelSpectogram:
         self.hop_len = hop_len
         self.samples = samples
         self.n_frames = samples // hop_len
-        self.filtersT = mel_filters.cast(dtype.float32).T.contiguous().transfer(context.get_default_device())
-        self.window = Tensor.hann_window(n_fft, periodic=True, dtype=dtype.float32, device=context.get_default_device())
+        self.filtersT = mel_filters.cast(DType.f32).T.contiguous().transfer(context.get_default_device())
+        self.window = Tensor.hann_window(n_fft, periodic=True, dtype=DType.f32, device=context.get_default_device())
 
     @classmethod
     def from_snapshot(cls, mel_filters: Tensor, pp_cfg: dict[str, Any]) -> LogMelSpectogram:
